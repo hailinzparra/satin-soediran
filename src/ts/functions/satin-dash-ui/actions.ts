@@ -402,7 +402,46 @@ export class ActionsModalController {
 
     // Handler helper for printing/saving as PDF
     private handle_print_summary(): void {
+        if (!this.summary_tbody_el || this.summary_tbody_el.rows.length === 0) return
+
+        // 1. Create temporary print portal at body root
+        const print_portal = create_element('div', { classes: 'sn-print-portal' })
+
+        // 2. Build print header details
+        const print_title = create_element('h2', { text: 'Ringkasan Pasien' })
+        const print_date = create_element('p', {
+            text: `Tanggal Cetak: ${new Date().toLocaleString('id-ID')}`,
+        })
+        const print_header = create_element('div', { classes: 'sn-print-header' }, [
+            print_title,
+            print_date,
+        ])
+
+        // 3. Clone table element to retain identical structure
+        const table_head = create_element('thead', {}, [
+            create_element('tr', {}, [
+                create_element('th', { text: 'No.' }),
+                create_element('th', { text: 'Nama Pasien' }),
+                create_element('th', { text: 'Anamnesis' }),
+            ]),
+        ])
+
+        const table_body_clone = this.summary_tbody_el.cloneNode(true) as HTMLTableSectionElement
+
+        const table_clone = create_element('table', { classes: 'sn-summary-table' }, [
+            table_head,
+            table_body_clone,
+        ])
+
+        // 4. Append to portal and inject into body
+        print_portal.append(print_header, table_clone)
+        document.body.appendChild(print_portal)
+
+        // 5. Trigger print dialog
         window.print()
+
+        // 6. Cleanup after print dialog closes
+        document.body.removeChild(print_portal)
     }
 
     private create_toggle_buttons(): void {
@@ -942,7 +981,6 @@ ${closing_sentence}`
             let queue_num = '-'
             let anamnesis_text = '-'
 
-            // Create cell elements
             const td_queue = create_element('td', { classes: 'col-queue', text: '-' })
             const td_name = create_element('td', { classes: 'col-name' })
             const td_anamnesis = create_element('td', { classes: 'col-anamnesis', text: '-' })
@@ -957,13 +995,23 @@ ${closing_sentence}`
                     visit.patient.demographic.gender_id,
                     visit.patient.demographic.marriage_status
                 )
-                const formatted_name = format_medical_name(visit.patient.name)
-                const name_str = `${prefix ? prefix + ' ' : ''}${formatted_name}`
-                const mrn_str = `(${visit.patient.mrn})`
 
-                // Split into 2 lines: Name on line 1, MRN on line 2
+                // 1. Clean up name via format_medical_name
+                const cleaned_name = format_medical_name(visit.patient.name)
+
+                // 2. Shorten name if it exceeds 20 characters
+                const shortened_name = this.format_shortened_name(cleaned_name)
+
+                // 3. Assemble title prefix with shortened name
+                const name_str = `${prefix ? prefix + ' ' : ''}${shortened_name}`
+
+                // Calculate age and assemble sub-line details
+                const age_str = this.format_summary_age(visit.patient.demographic.birthdate)
+                const sub_details_str = `(${age_str} / ${visit.patient.mrn})`
+
                 const name_el = create_element('div', { classes: 'patient-name', text: name_str })
-                const mrn_el = create_element('div', { classes: 'patient-mrn', text: mrn_str })
+                const mrn_el = create_element('div', { classes: 'patient-mrn', text: sub_details_str })
+
                 td_name.append(name_el, mrn_el)
 
                 // Extract subjective description
@@ -1021,6 +1069,53 @@ ${closing_sentence}`
             this.load_btn.innerText = 'Muat Data'
             this.load_btn.disabled = !this.select_el.value
         }
+    }
+
+    private format_summary_age(birthdate: string): string {
+        const age_obj = get_age_metrics(birthdate)
+        if (!age_obj) return '?? tahun'
+
+        if (age_obj.y > 0) {
+            return `${age_obj.y}th`
+        } else if (age_obj.m > 0) {
+            return `${age_obj.m}bl`
+        } else {
+            return `${age_obj.d}hr`
+        }
+    }
+
+    private format_shortened_name(name: string): string {
+        const trimmed = name.trim()
+        if (trimmed.length <= 20) return trimmed
+
+        const words = trimmed.split(/\s+/)
+
+        // Single long word: truncate at 20 chars and append 3 dots
+        if (words.length === 1) {
+            return `${trimmed.slice(0, 20)}...`
+        }
+
+        // Multiple words: keep full words until character limit would be exceeded, then abbreviate remaining words
+        let result = ''
+
+        for (let i = 0; i < words.length; i++) {
+            const word = words[i]
+            const candidate = result ? `${result} ${word}` : word
+
+            if (candidate.length <= 20) {
+                result = candidate
+            } else {
+                // Abbreviate current word and all subsequent words to their first letter + '.'
+                const remaining_abbr = words
+                    .slice(i)
+                    .map((w) => `${w.charAt(0).toUpperCase()}.`)
+                    .join(' ')
+
+                return `${result} ${remaining_abbr}`
+            }
+        }
+
+        return result
     }
 
     public on_inject_update(): void {

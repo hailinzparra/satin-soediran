@@ -311,3 +311,88 @@
         }
     }
 }
+
+// Dedicated Print Container styling
+.sn-print-portal {
+    display: none; // Hidden during normal UI viewing
+}
+
+@media print {
+    // Hide everything in the dashboard, background, and modals
+    body > *:not(.sn-print-portal) {
+        display: none !important;
+    }
+
+    // Display only the print portal container
+    .sn-print-portal {
+        display: block !important;
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        background-color: #ffffff;
+        color: #000000;
+
+        .sn-print-header {
+            margin-bottom: 1rem;
+            border-bottom: 2px solid #000000;
+            padding-bottom: 0.5rem;
+
+            h2 {
+                font-size: 1.25rem;
+                margin: 0 0 0.25rem 0;
+            }
+
+            p {
+                font-size: 0.8125rem;
+                margin: 0;
+                color: #555555;
+            }
+        }
+
+        .sn-summary-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+
+            th,
+            td {
+                border: 1px solid #cccccc;
+                padding: 0.5rem;
+                text-align: left;
+                vertical-align: top;
+            }
+
+            th {
+                background-color: #f2f2f2 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+                font-weight: bold;
+            }
+
+            .col-queue {
+                width: 1%;
+                white-space: nowrap;
+            }
+
+            .col-name {
+                width: 1%;
+                white-space: nowrap;
+
+                .patient-name {
+                    font-weight: bold;
+                }
+
+                .patient-mrn {
+                    font-size: 0.75rem;
+                    color: #444444;
+                }
+            }
+
+            .col-anamnesis {
+                width: auto;
+                word-break: break-word;
+            }
+        }
+    }
+}
