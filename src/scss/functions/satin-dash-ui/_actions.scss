@@ -191,4 +191,89 @@
             color: $color-emerald-700;
         }
     }
+
+    .sn-summary-container {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+
+        .sn-summary-top-bar {
+            display: flex;
+            justify-content: flex-end;
+
+            .btn-print-summary {
+                @include satin-font-main;
+                font-size: 0.75rem;
+                font-weight: 600;
+                padding: 0.4rem 0.8rem;
+                color: #ffffff;
+                background-color: $color-blue-600;
+                border: 1px solid $color-blue-600;
+                border-radius: 0.25rem;
+                cursor: pointer;
+                transition: background-color 0.15s ease;
+
+                &:hover {
+                    background-color: $color-blue-700;
+                }
+            }
+        }
+
+        .sn-table-container {
+            width: 100%;
+            overflow-x: auto;
+
+            .sn-summary-table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 0.8125rem;
+                text-align: left;
+
+                th,
+                td {
+                    padding: 0.5rem 0.6rem;
+                    vertical-align: top;
+                    border-bottom: 1px solid $color-border-subtle;
+                }
+
+                th {
+                    font-weight: 700;
+                    color: $color-text-muted;
+                    background-color: $color-bg-subtle;
+                }
+
+                // 1. Column 1: Queue Num - Tight to content (max ~9 chars width)
+                th:first-child,
+                td.col-queue {
+                    width: 1%;
+                    white-space: nowrap; // Keeps queue text (up to 9 chars) spanning on 1 line without wrapping
+                    font-weight: 600;
+                }
+
+                // 2. Column 2: Name & MRN - Spans as wide as needed, wrapped onto 2 lines
+                th:nth-child(2),
+                td.col-name {
+                    width: 1%;
+                    white-space: nowrap; // Prevents name/MRN from wrapping mid-text
+
+                    .patient-name {
+                        font-weight: 600;
+                        color: $color-text-main;
+                    }
+
+                    .patient-mrn {
+                        font-size: 0.75rem;
+                        color: $color-text-muted;
+                    }
+                }
+
+                // 3. Column 3: Anamnesis - Expands to take all remaining table width
+                th:nth-child(3),
+                td.col-anamnesis {
+                    width: auto;
+                    word-break: break-word; // Wraps long clinical text gracefully
+                }
+            }
+        }
+    }
 }

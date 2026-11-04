@@ -105,6 +105,10 @@ export class ActionsModalController {
     private last_updated_el!: HTMLElement
     private output_textarea!: HTMLTextAreaElement
 
+    // Dynamic UI references for Summary Accordion
+    private summary_title_el!: HTMLElement
+    private summary_tbody_el!: HTMLTableSectionElement
+
     // Section Toggle States (Default: S, O umum, O fisik, P = true; A = false)
     private section_toggles: SectionToggles = {
         s: true,
@@ -147,6 +151,7 @@ export class ActionsModalController {
         this.container_el.innerHTML = ''
 
         const konsul_accordion = this.create_konsul_accordion()
+        const summary_accordion = this.create_summary_accordion()
         const diagnosis_accordion = this.create_accordion(
             'Diagnosis Pasien',
             create_element('div', { text: 'coming soon' })
@@ -154,6 +159,7 @@ export class ActionsModalController {
 
         this.container_el.append(
             konsul_accordion,
+            summary_accordion,
             // diagnosis_accordion,
         )
     }
@@ -304,6 +310,84 @@ export class ActionsModalController {
         })
 
         return accordion_item
+    }
+
+    private create_summary_accordion(): HTMLElement {
+        // Header Title
+        this.summary_title_el = create_element('span', {
+            classes: 'sn-accordion-title',
+            text: 'Ringkasan Pasien (0 pasien)',
+        })
+
+        const chevron = create_element('span', {
+            classes: 'sn-accordion-icon',
+            text: '▼',
+        })
+
+        const header = create_element('div', { classes: 'sn-accordion-header' }, [
+            this.summary_title_el,
+            chevron,
+        ])
+
+        // Print Button
+        const print_btn = create_element('button', {
+            classes: 'btn-actions btn-print-summary',
+            text: 'Cetak Ringkasan',
+        }) as HTMLButtonElement
+
+        print_btn.addEventListener('click', (e: Event) => {
+            e.stopPropagation()
+            this.handle_print_summary()
+        })
+
+        const top_bar = create_element('div', { classes: 'sn-summary-top-bar' }, [
+            print_btn,
+        ])
+
+        // Table Header
+        const table_head = create_element('thead', {}, [
+            create_element('tr', {}, [
+                create_element('th', { text: 'No.' }),
+                create_element('th', { text: 'Nama Pasien' }),
+                create_element('th', { text: 'Anamnesis' }),
+            ]),
+        ])
+
+        // Empty Table Body reference
+        this.summary_tbody_el = create_element('tbody', {}) as HTMLTableSectionElement
+
+        const summary_table = create_element('table', { classes: 'sn-summary-table' }, [
+            table_head,
+            this.summary_tbody_el,
+        ])
+
+        const table_wrapper = create_element('div', { classes: 'sn-table-container' }, [
+            summary_table,
+        ])
+
+        // Layout Containers
+        const body_content = create_element('div', { classes: 'sn-summary-container' }, [
+            top_bar,
+            table_wrapper,
+        ])
+
+        const body = create_element('div', { classes: 'sn-accordion-body' }, [body_content])
+
+        const accordion_item = create_element('div', { classes: 'sn-accordion-item is-expanded' }, [
+            header,
+            body,
+        ])
+
+        header.addEventListener('click', () => {
+            accordion_item.classList.toggle('is-expanded')
+        })
+
+        return accordion_item
+    }
+
+    // Handler helper for printing/saving as PDF
+    private handle_print_summary(): void {
+        window.print()
     }
 
     private create_toggle_buttons(): void {
@@ -800,12 +884,87 @@ ${closing_sentence}`
             this.select_el.disabled = false
             this.load_btn.disabled = false
             this.load_btn.innerText = 'Muat Data'
+            this.update_summary_table()
         }
+    }
+
+    private update_summary_table(): void {
+        const visit_ids = this.ws.visit_ids || []
+        const count = visit_ids.length
+
+        // Update Accordion Title Counter
+        if (this.summary_title_el) {
+            this.summary_title_el.textContent = `Ringkasan Pasien (${count} pasien)`
+        }
+
+        if (!this.summary_tbody_el) return
+
+        // Clear existing rows
+        this.summary_tbody_el.innerHTML = ''
+
+        if (visit_ids.length === 0) {
+            const empty_row = create_element('tr', {}, [
+                create_element('td', {
+                    text: 'Tidak ada data pasien.',
+                    attrs: { colspan: '3', style: 'text-align: center;' },
+                }),
+            ])
+            this.summary_tbody_el.append(empty_row)
+            return
+        }
+
+        visit_ids.forEach((id) => {
+            const visit = this.parent.data.extracted_visits.get(id)
+
+            let queue_num = '-'
+            let anamnesis_text = '-'
+
+            // Create cell elements
+            const td_queue = create_element('td', { classes: 'col-queue', text: '-' })
+            const td_name = create_element('td', { classes: 'col-name' })
+            const td_anamnesis = create_element('td', { classes: 'col-anamnesis', text: '-' })
+
+            if (visit) {
+                queue_num = visit.room?.bed_name || '-'
+                td_queue.textContent = queue_num
+
+                const age_obj = get_age_metrics(visit.patient.demographic.birthdate)
+                const prefix = get_patient_prefix(
+                    age_obj?.y ?? 100,
+                    visit.patient.demographic.gender_id,
+                    visit.patient.demographic.marriage_status
+                )
+                const formatted_name = format_medical_name(visit.patient.name)
+                const name_str = `${prefix ? prefix + ' ' : ''}${formatted_name}`
+                const mrn_str = `(${visit.patient.mrn})`
+
+                // Split into 2 lines: Name on line 1, MRN on line 2
+                const name_el = create_element('div', { classes: 'patient-name', text: name_str })
+                const mrn_el = create_element('div', { classes: 'patient-mrn', text: mrn_str })
+                td_name.append(name_el, mrn_el)
+
+                // Extract subjective description
+                const cache = this.exam_cache.get(id)
+                if (cache?.anamnesis && cache.anamnesis.length > 0) {
+                    anamnesis_text = cache.anamnesis[0].desc || '-'
+                } else if (visit.diagnosis?.main_dx) {
+                    anamnesis_text = `Dx Utama: ${visit.diagnosis.main_dx}`
+                }
+                td_anamnesis.textContent = anamnesis_text
+            } else {
+                td_name.textContent = `${this.ws.name} (${id})`
+            }
+
+            const row = create_element('tr', {}, [td_queue, td_name, td_anamnesis])
+            this.summary_tbody_el.append(row)
+        })
     }
 
     public on_inject_update(): void {
         const visit_ids = this.ws.visit_ids || []
         const count = visit_ids.length
+
+        this.update_summary_table()
 
         if (this.konsul_title_el) {
             this.konsul_title_el.textContent = `Konsul Pasien (${count} pasien)`
