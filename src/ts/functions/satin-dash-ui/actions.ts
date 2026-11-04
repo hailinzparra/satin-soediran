@@ -108,6 +108,7 @@ export class ActionsModalController {
     // Dynamic UI references for Summary Accordion
     private summary_title_el!: HTMLElement
     private summary_tbody_el!: HTMLTableSectionElement
+    private bulk_load_btn!: HTMLButtonElement
 
     // Section Toggle States (Default: S, O umum, O fisik, P = true; A = false)
     private section_toggles: SectionToggles = {
@@ -130,6 +131,8 @@ export class ActionsModalController {
 
     // Cache store per visit ID
     private exam_cache: Map<string, PatientExamCacheItem> = new Map()
+
+    private is_bulk_loading: boolean = false
 
     public static MODAL = {
         ID: 'sn-actions-modal-instance',
@@ -313,7 +316,7 @@ export class ActionsModalController {
     }
 
     private create_summary_accordion(): HTMLElement {
-        // Header Title
+        // Header setup...
         this.summary_title_el = create_element('span', {
             classes: 'sn-accordion-title',
             text: 'Ringkasan Pasien (0 pasien)',
@@ -329,6 +332,18 @@ export class ActionsModalController {
             chevron,
         ])
 
+        // Bulk Load Button
+        this.bulk_load_btn = create_element('button', {
+            classes: 'btn-actions btn-bulk-load',
+            text: 'Muat Semua Data (0/0 pasien)',
+            attrs: { disabled: 'true' },
+        }) as HTMLButtonElement
+
+        this.bulk_load_btn.addEventListener('click', (e: Event) => {
+            e.stopPropagation()
+            this.handle_bulk_load_data()
+        })
+
         // Print Button
         const print_btn = create_element('button', {
             classes: 'btn-actions btn-print-summary',
@@ -340,11 +355,13 @@ export class ActionsModalController {
             this.handle_print_summary()
         })
 
+        // Top Bar Container
         const top_bar = create_element('div', { classes: 'sn-summary-top-bar' }, [
+            this.bulk_load_btn,
             print_btn,
         ])
 
-        // Table Header
+        // Table setup...
         const table_head = create_element('thead', {}, [
             create_element('tr', {}, [
                 create_element('th', { text: 'No.' }),
@@ -353,7 +370,6 @@ export class ActionsModalController {
             ]),
         ])
 
-        // Empty Table Body reference
         this.summary_tbody_el = create_element('tbody', {}) as HTMLTableSectionElement
 
         const summary_table = create_element('table', { classes: 'sn-summary-table' }, [
@@ -365,7 +381,6 @@ export class ActionsModalController {
             summary_table,
         ])
 
-        // Layout Containers
         const body_content = create_element('div', { classes: 'sn-summary-container' }, [
             top_bar,
             table_wrapper,
@@ -881,9 +896,13 @@ ${closing_sentence}`
         } catch (err) {
             Log.error('Failed to fetch patient exam data:', err)
         } finally {
-            this.select_el.disabled = false
-            this.load_btn.disabled = false
-            this.load_btn.innerText = 'Muat Data'
+            // Only unlock individual controls if we are NOT running a bulk load
+            if (!this.is_bulk_loading) {
+                this.select_el.disabled = false
+                this.load_btn.disabled = false
+                this.load_btn.innerText = 'Muat Data'
+            }
+
             this.update_summary_table()
         }
     }
@@ -892,17 +911,21 @@ ${closing_sentence}`
         const visit_ids = this.ws.visit_ids || []
         const count = visit_ids.length
 
-        // Update Accordion Title Counter
         if (this.summary_title_el) {
             this.summary_title_el.textContent = `Ringkasan Pasien (${count} pasien)`
         }
 
+        // Only set disabled state if not currently running bulk load
+        if (this.bulk_load_btn && !this.is_bulk_loading) {
+            this.bulk_load_btn.innerText = `Muat Semua Data (0/${count} pasien)`
+            this.bulk_load_btn.disabled = count === 0
+        }
+
         if (!this.summary_tbody_el) return
 
-        // Clear existing rows
         this.summary_tbody_el.innerHTML = ''
 
-        if (visit_ids.length === 0) {
+        if (count === 0) {
             const empty_row = create_element('tr', {}, [
                 create_element('td', {
                     text: 'Tidak ada data pasien.',
@@ -958,6 +981,46 @@ ${closing_sentence}`
             const row = create_element('tr', {}, [td_queue, td_name, td_anamnesis])
             this.summary_tbody_el.append(row)
         })
+    }
+
+    private async handle_bulk_load_data(): Promise<void> {
+        const visit_ids = this.ws.visit_ids || []
+        const total = visit_ids.length
+
+        if (total === 0 || this.is_bulk_loading) return
+
+        this.is_bulk_loading = true
+
+        // Lock UI controls
+        this.bulk_load_btn.disabled = true
+        this.select_el.disabled = true
+        this.load_btn.disabled = true
+
+        let loaded_count = 0
+        this.bulk_load_btn.innerText = `Memuat Semua Data (${loaded_count}/${total} pasien)`
+
+        try {
+            for (const visit_id of visit_ids) {
+                try {
+                    await this.handle_load_data(visit_id)
+                } catch (err) {
+                    Log.error(`Failed loading visit data for ${visit_id}:`, err)
+                } finally {
+                    loaded_count++
+                    this.bulk_load_btn.innerText = `Memuat Semua Data (${loaded_count}/${total} pasien)`
+                }
+            }
+        } finally {
+            this.is_bulk_loading = false
+
+            // Restore controls AND button text after ALL visits are loaded
+            this.bulk_load_btn.innerText = `Muat Semua Data (${total}/${total} pasien)`
+            this.bulk_load_btn.disabled = false
+
+            this.select_el.disabled = false
+            this.load_btn.innerText = 'Muat Data'
+            this.load_btn.disabled = !this.select_el.value
+        }
     }
 
     public on_inject_update(): void {
