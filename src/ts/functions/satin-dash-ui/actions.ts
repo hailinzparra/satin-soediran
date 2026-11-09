@@ -366,6 +366,7 @@ export class ActionsModalController {
             create_element('tr', {}, [
                 create_element('th', { text: 'No.' }),
                 create_element('th', { text: 'Nama Pasien' }),
+                create_element('th', { text: 'TTV' }),
                 create_element('th', { text: 'Anamnesis' }),
             ]),
         ])
@@ -422,6 +423,7 @@ export class ActionsModalController {
             create_element('tr', {}, [
                 create_element('th', { text: 'No.' }),
                 create_element('th', { text: 'Nama Pasien' }),
+                create_element('th', { text: 'TTV' }),
                 create_element('th', { text: 'Anamnesis' }),
             ]),
         ])
@@ -954,7 +956,6 @@ ${closing_sentence}`
             this.summary_title_el.textContent = `Ringkasan Pasien (${count} pasien)`
         }
 
-        // Only set disabled state if not currently running bulk load
         if (this.bulk_load_btn && !this.is_bulk_loading) {
             this.bulk_load_btn.innerText = `Muat Semua Data (0/${count} pasien)`
             this.bulk_load_btn.disabled = count === 0
@@ -968,7 +969,7 @@ ${closing_sentence}`
             const empty_row = create_element('tr', {}, [
                 create_element('td', {
                     text: 'Tidak ada data pasien.',
-                    attrs: { colspan: '3', style: 'text-align: center;' },
+                    attrs: { colspan: '4', style: 'text-align: center;' },
                 }),
             ])
             this.summary_tbody_el.append(empty_row)
@@ -978,17 +979,16 @@ ${closing_sentence}`
         visit_ids.forEach((id) => {
             const visit = this.parent.data.extracted_visits.get(id)
 
-            let queue_num = '-'
-            let anamnesis_text = '-'
-
             const td_queue = create_element('td', { classes: 'col-queue', text: '-' })
             const td_name = create_element('td', { classes: 'col-name' })
+            const td_ttv = create_element('td', { classes: 'col-ttv' })
             const td_anamnesis = create_element('td', { classes: 'col-anamnesis', text: '-' })
 
             if (visit) {
-                queue_num = visit.room?.bed_name || '-'
-                td_queue.textContent = queue_num
+                // 1. Queue Number
+                td_queue.textContent = visit.room?.bed_name || '-'
 
+                // 2. Name Column (Line 1: Name, Line 2: Age / MRN, Line 3: Insurance)
                 const age_obj = get_age_metrics(visit.patient.demographic.birthdate)
                 const prefix = get_patient_prefix(
                     age_obj?.y ?? 100,
@@ -996,37 +996,60 @@ ${closing_sentence}`
                     visit.patient.demographic.marriage_status
                 )
 
-                // 1. Clean up name via format_medical_name
                 const cleaned_name = format_medical_name(visit.patient.name)
-
-                // 2. Shorten name if it exceeds 20 characters
                 const shortened_name = this.format_shortened_name(cleaned_name)
-
-                // 3. Assemble title prefix with shortened name
                 const name_str = `${prefix ? prefix + ' ' : ''}${shortened_name}`
 
-                // Calculate age and assemble sub-line details
                 const age_str = this.format_summary_age(visit.patient.demographic.birthdate)
-                const sub_details_str = `(${age_str} / ${visit.patient.mrn})`
+                const sub_details_str = `${age_str} / ${visit.patient.mrn}`
+
+                // Insurance Type from visit.patient.insurance.type
+                const insurance_str = visit.patient.insurance?.type || '-'
 
                 const name_el = create_element('div', { classes: 'patient-name', text: name_str })
                 const mrn_el = create_element('div', { classes: 'patient-mrn', text: sub_details_str })
+                const insurance_el = create_element('div', { classes: 'patient-insurance', text: insurance_str })
 
-                td_name.append(name_el, mrn_el)
+                td_name.append(name_el, mrn_el, insurance_el)
 
-                // Extract subjective description
+                // 3. Cache Extraction (TTV & Anamnesis)
                 const cache = this.exam_cache.get(id)
-                if (cache?.anamnesis && cache.anamnesis.length > 0) {
-                    anamnesis_text = cache.anamnesis[0].desc || '-'
+                let bp_text = 'TD -/-'
+                let hr_text = 'N -'
+                let anamnesis_text = '-'
+
+                if (cache) {
+                    // TTV from latest px_umum entry
+                    if (cache.px_umum && cache.px_umum.length > 0) {
+                        const vital = cache.px_umum[0]?.vital_sign
+                        const sys = vital?.bp?.sys || '-'
+                        const dia = vital?.bp?.dia || '-'
+                        const pr = vital?.pr || '-'
+
+                        bp_text = `TD ${sys}/${dia}`
+                        hr_text = `N ${pr}`
+                    }
+
+                    // Anamnesis
+                    if (cache.anamnesis && cache.anamnesis.length > 0) {
+                        anamnesis_text = cache.anamnesis[0].desc || '-'
+                    } else if (visit.diagnosis?.main_dx) {
+                        anamnesis_text = `Dx Utama: ${visit.diagnosis.main_dx}`
+                    }
                 } else if (visit.diagnosis?.main_dx) {
                     anamnesis_text = `Dx Utama: ${visit.diagnosis.main_dx}`
                 }
+
+                const bp_el = create_element('div', { classes: 'ttv-bp', text: bp_text })
+                const hr_el = create_element('div', { classes: 'ttv-hr', text: hr_text })
+                td_ttv.append(bp_el, hr_el)
+
                 td_anamnesis.textContent = anamnesis_text
             } else {
                 td_name.textContent = `${this.ws.name} (${id})`
             }
 
-            const row = create_element('tr', {}, [td_queue, td_name, td_anamnesis])
+            const row = create_element('tr', {}, [td_queue, td_name, td_ttv, td_anamnesis])
             this.summary_tbody_el.append(row)
         })
     }

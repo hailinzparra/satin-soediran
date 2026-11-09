@@ -353,43 +353,77 @@
         .sn-summary-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 0.875rem;
+            font-size: 0.8125rem;
+            text-align: left;
 
             th,
             td {
-                border: 1px solid #cccccc;
-                padding: 0.5rem;
-                text-align: left;
+                padding: 0.5rem 0.6rem;
                 vertical-align: top;
+                border-bottom: 1px solid $color-border-subtle;
             }
 
             th {
-                background-color: #f2f2f2 !important;
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
-                font-weight: bold;
+                font-weight: 700;
+                color: $color-text-muted;
+                background-color: $color-bg-subtle;
             }
 
-            .col-queue {
+            // 1. Column 1: Queue Num - Center align BOTH header (th) and body cells (td)
+            th:first-child,
+            td.col-queue {
                 width: 1%;
                 white-space: nowrap;
+                font-weight: 600;
+                text-align: center; // Centers 'No.' header & bed/queue numbers
             }
 
-            .col-name {
+            // 2. Column 2: Name, MRN & Insurance
+            th:nth-child(2),
+            td.col-name {
                 width: 1%;
                 white-space: nowrap;
 
                 .patient-name {
-                    font-weight: bold;
+                    font-weight: 600;
+                    color: $color-text-main;
                 }
 
                 .patient-mrn {
                     font-size: 0.75rem;
-                    color: #444444;
+                    color: $color-text-muted;
+                }
+
+                .patient-insurance {
+                    font-size: 0.7rem;
+                    font-weight: 600;
+                    color: $color-text-muted;
+                    // color: $color-blue-600;
                 }
             }
 
-            .col-anamnesis {
+            // 3. Column 3: TTV (Blood Pressure & Pulse)
+            th:nth-child(3),
+            td.col-ttv {
+                width: 1%;
+                white-space: nowrap; // Prevents column cell from wrapping
+                font-size: 0.75rem;
+
+                .ttv-bp {
+                    font-weight: 600;
+                    color: $color-text-main;
+                    white-space: nowrap; // Guarantees 'TD 120/80' stays strictly on 1 line
+                }
+
+                .ttv-hr {
+                    color: $color-text-muted;
+                    white-space: nowrap; // Guarantees 'N 80' stays strictly on 1 line
+                }
+            }
+
+            // 4. Column 4: Anamnesis - Expands to take rest of space
+            th:nth-child(4),
+            td.col-anamnesis {
                 width: auto;
                 word-break: break-word;
             }
