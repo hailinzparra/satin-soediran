@@ -92,6 +92,54 @@ export class QuickActionsInjector extends SatinBaseFunctionInjector<QuickActions
             get_error_msg: (ctx) => `Failed to sign Pengkajian Harian (${ctx.name} - Visit: ${ctx.visit_id})`,
         },
         {
+            id: 'spesialis_reg',
+            label: 'Add Layanan "Poli Spesialis Reguler"',
+            category: 'Layanan',
+            get_secondary_badge: (ctx) => ({
+                label: `VISIT: ${ctx?.visit_id || '---'}`,
+                raw_id: ctx?.visit_id || '',
+            }),
+            get_processing_msg: (ctx) => `Adding Poli Spesialis Reguler... (${ctx.name} - Visit: ${ctx.visit_id})`,
+            get_success_msg: (ctx) => `Poli Spesialis Reguler added! (${ctx.name} - Visit: ${ctx.visit_id})`,
+            get_error_msg: (ctx) => `Failed to add Poli Spesialis Reguler (${ctx.name} - Visit: ${ctx.visit_id})`,
+        },
+        {
+            id: 'psikoedukasi',
+            label: 'Add Layanan "Psiko Edukasi"',
+            category: 'Layanan',
+            get_secondary_badge: (ctx) => ({
+                label: `VISIT: ${ctx?.visit_id || '---'}`,
+                raw_id: ctx?.visit_id || '',
+            }),
+            get_processing_msg: (ctx) => `Adding Psiko Edukasi... (${ctx.name} - Visit: ${ctx.visit_id})`,
+            get_success_msg: (ctx) => `Psiko Edukasi added! (${ctx.name} - Visit: ${ctx.visit_id})`,
+            get_error_msg: (ctx) => `Failed to add Psiko Edukasi (${ctx.name} - Visit: ${ctx.visit_id})`,
+        },
+        {
+            id: 'injeksi_jiwa',
+            label: 'Add Layanan "Injeksi Long Jiwa"',
+            category: 'Layanan',
+            get_secondary_badge: (ctx) => ({
+                label: `VISIT: ${ctx?.visit_id || '---'}`,
+                raw_id: ctx?.visit_id || '',
+            }),
+            get_processing_msg: (ctx) => `Adding Injeksi Long Jiwa... (${ctx.name} - Visit: ${ctx.visit_id})`,
+            get_success_msg: (ctx) => `Injeksi Long Jiwa added! (${ctx.name} - Visit: ${ctx.visit_id})`,
+            get_error_msg: (ctx) => `Failed to add Injeksi Long Jiwa (${ctx.name} - Visit: ${ctx.visit_id})`,
+        },
+        {
+            id: 'mcu_jiwa',
+            label: 'Add Layanan "Px Jiwa" + "EISINK"',
+            category: 'Layanan',
+            get_secondary_badge: (ctx) => ({
+                label: `VISIT: ${ctx?.visit_id || '---'}`,
+                raw_id: ctx?.visit_id || '',
+            }),
+            get_processing_msg: (ctx) => `Adding PX Jiwa + EISINK... (${ctx.name} - Visit: ${ctx.visit_id})`,
+            get_success_msg: (ctx) => `PX Jiwa + EISINK added! (${ctx.name} - Visit: ${ctx.visit_id})`,
+            get_error_msg: (ctx) => `Failed to add PX Jiwa + EISINK (${ctx.name} - Visit: ${ctx.visit_id})`,
+        },
+        {
             id: 'goto_lab_riwayat',
             label: 'Goto "Laboratorium" > "Riwayat"',
             category: 'Navigation',
@@ -1817,6 +1865,26 @@ export class QuickActionsInjector extends SatinBaseFunctionInjector<QuickActions
         return this.add_layanan(visit_id, 4474)
     }
 
+    private async add_spesialis_reg(visit_id: string): Promise<boolean> {
+        return this.add_layanan(visit_id, 8721)
+    }
+
+    private async add_psikoedukasi(visit_id: string): Promise<boolean> {
+        return this.add_layanan(visit_id, 4221)
+    }
+
+    private async add_injeksi_jiwa(visit_id: string): Promise<boolean> {
+        return this.add_layanan(visit_id, 8437)
+    }
+
+    private async add_mcu_jiwa(visit_id: string): Promise<boolean> {
+        const results = await Promise.all([
+            this.add_layanan(visit_id, 8832),
+            this.add_layanan(visit_id, 4228),
+        ])
+        return results.every(Boolean)
+    }
+
     private async execute_action(item: QuickActionItem): Promise<void> {
         const patient_context: PatientContext = {
             mrn: this.parent.data.patient.mrn || '??',
@@ -1854,6 +1922,14 @@ export class QuickActionsInjector extends SatinBaseFunctionInjector<QuickActions
                 is_success = await this.add_visite(patient_context.visit_id)
             } else if (item.id === 'ekg') {
                 is_success = await this.add_ekg(patient_context.visit_id)
+            } else if (item.id === 'spesialis_reg') {
+                is_success = await this.add_spesialis_reg(patient_context.visit_id)
+            } else if (item.id === 'psikoedukasi') {
+                is_success = await this.add_psikoedukasi(patient_context.visit_id)
+            } else if (item.id === 'injeksi_jiwa') {
+                is_success = await this.add_injeksi_jiwa(patient_context.visit_id)
+            } else if (item.id === 'mcu_jiwa') {
+                is_success = await this.add_mcu_jiwa(patient_context.visit_id)
             } else if (item.id === 'sign_resume') {
                 is_success = await this.sign_document('resume')
             } else if (item.id === 'sign_harian') {
