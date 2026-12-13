@@ -341,7 +341,7 @@ export class PatientMapperApp {
         const sync_btn = c('button', {
             classes: 'pm-btn pm-btn-secondary pm-btn-sm pm-w-full',
             attrs: { type: 'button' },
-            text: 'Sync SIMGOS Session',
+            text: 'Refresh Session',
         })
         sync_btn.addEventListener('click', () => this.sync_user_session(sync_btn))
 
@@ -626,7 +626,7 @@ export class PatientMapperApp {
         } finally {
             if (btn) {
                 btn.disabled = false
-                btn.textContent = 'Sync SIMGOS Session'
+                btn.textContent = 'Refresh Session'
             }
         }
     }
@@ -808,14 +808,15 @@ export class PatientMapperApp {
     }
 
     private async prompt_create_list(): Promise<void> {
-        const { value: name } = await this.swal.fire({
-            title: 'Create New Patient List',
-            input: 'text',
-            inputPlaceholder: 'Ex: Bangsal Melati / Jaga Malam',
-            showCancelButton: true,
-            confirmButtonText: 'Create',
-        })
-        if (!name || !name.trim()) return
+        // const { value: name } = await this.swal.fire({
+        //     title: 'Create New Patient List',
+        //     input: 'text',
+        //     inputPlaceholder: 'Ex: Bangsal Melati / Jaga Malam',
+        //     showCancelButton: true,
+        //     confirmButtonText: 'Create',
+        // })
+        // if (!name || !name.trim()) return
+        let name = 'New List'
 
         const new_list = new PatientList({ name: name.trim() })
         this.lists.push(new_list)
