@@ -9,6 +9,7 @@ export const DEFAULT_SATIN_SESSION: SatinSessionData = {
 
 export const DEFAULT_SATIN_SETTINGS: SatinSettingsData = {
     global_allow_copy: false,
+    global_enable_patient_mapper: false,
 
     dash_enable_satin_dash_ui: false,
     dash_enable_satin_dash_ui_on_by_default: false,

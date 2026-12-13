@@ -4,6 +4,7 @@ import { DEFAULT_SATIN_SESSION, DEFAULT_SATIN_POPUP_SETTINGS, DEFAULT_SATIN_SETT
 import { SatinSessionData } from '../types/api/base'
 import { SatinDriver, SatinDriversContainer } from '../types/driver'
 import { DEFAULT_EMR_MANAGER_CONFIG } from '../types/functions/emr-manager'
+import { DEFAULT_PATIENT_MAPPER_LISTS, DEFAULT_PATIENT_MAPPER_SETTINGS } from '../types/functions/patient-mapper'
 import { SatinPersistentData } from '../types/persistent'
 import { SatinPopupSettingsData, SatinSettingsData } from '../types/settings'
 import { SatinTempData } from '../types/temp'
@@ -19,6 +20,8 @@ export abstract class SatinEngine {
         [SatinDriver.PopupSettings]: new VaultDriver(SatinDriver.PopupSettings, DEFAULT_SATIN_POPUP_SETTINGS),
         [SatinDriver.NewDrugPrices]: new VaultDriver(SatinDriver.NewDrugPrices),
         [SatinDriver.EMRManagerNewData]: new VaultDriver(SatinDriver.EMRManagerNewData, DEFAULT_EMR_MANAGER_CONFIG['data']['new_data'], 'memory'),
+        [SatinDriver.PatientMapperLists]: new VaultDriver(SatinDriver.PatientMapperLists, DEFAULT_PATIENT_MAPPER_LISTS),
+        [SatinDriver.PatientMapperSettings]: new VaultDriver(SatinDriver.PatientMapperSettings, DEFAULT_PATIENT_MAPPER_SETTINGS),
     }
     api: SatinApiContext = new SatinApiContext(this, new SoediranApiDriver(this))
     get_temp = (): SatinTempData => this.drivers[SatinDriver.Temp].data

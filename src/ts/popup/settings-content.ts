@@ -79,6 +79,11 @@ export class PopupSettingsContent extends PopupContent {
                 title: '<span class="text-slate-500">Bisa</span> (Salin Teks)',
                 sub: 'Bebas blok dan copy teks di halaman dengan mudah.',
             },
+            {
+                key: 'global_enable_patient_mapper',
+                title: '<span class="text-slate-500">Tampilkan</span> (Patient Mapper)',
+                sub: 'Munculkan tombol Patient Mapper di halaman web.',
+            },
         ]
 
         const dash_configs: ToggleConfig[] = [

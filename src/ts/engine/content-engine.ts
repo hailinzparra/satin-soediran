@@ -2,6 +2,7 @@ import { AllowCopyFunction } from '../functions/allow-copy'
 import { DrugPriceFunction } from '../functions/drug-price/parent'
 import { EMRManagerFunction } from '../functions/emr-manager/parent'
 import { NotesFilterFunction } from '../functions/notes-filter/parent'
+import { PatientMapperFunction } from '../functions/patient-mapper/parent'
 import { PrescriberNameFunction } from '../functions/prescriber-name/parent'
 import { QuickActionsFunction } from '../functions/quick-actions/parent'
 import { ResultsMenuFunction } from '../functions/results-menu/parent'
@@ -17,6 +18,7 @@ export class SatinContentEngine extends SatinEngine {
 
     global_functions: SatinCoreFunction[] = [
         new AllowCopyFunction(this),
+        new PatientMapperFunction(this),
     ]
 
     dash_functions: SatinCoreFunction[] = [

@@ -1,5 +1,6 @@
 export interface SatinSettingsData {
     global_allow_copy: boolean
+    global_enable_patient_mapper: boolean
 
     dash_enable_satin_dash_ui: boolean
     dash_enable_satin_dash_ui_on_by_default: boolean
