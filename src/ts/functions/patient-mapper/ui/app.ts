@@ -118,15 +118,7 @@ export class PatientMapperApp {
     private build_ui(): void {
         const c = create_element
 
-        const launch_btn = c('button', {
-            id: 'pm-launch-btn',
-            classes: 'pm-launch-btn',
-            attrs: { type: 'button', title: 'Open Patient Mapper' },
-        }, [
-            c('span', { classes: 'pm-launch-badge', text: 'PM' }),
-            c('span', { text: 'Patient Mapper' }),
-        ])
-        launch_btn.addEventListener('click', () => this.toggle_overlay(true))
+        const launch_btn = this.build_launcher_btn()
 
         this.sidebar_el = this.build_sidebar()
 
@@ -169,6 +161,173 @@ export class PatientMapperApp {
         this.root_el.append(launch_btn, this.overlay_el)
         this.switch_view('all_patients')
         this.render_sidebar_lists()
+    }
+
+    private build_launcher_btn(): HTMLButtonElement {
+        const c = create_element
+        const storage_key = 'satin_pm_launcher_state'
+        const default_right = 22
+        const tuck_threshold = 28
+
+        let is_tucked = false
+        let saved_top: number | null = null
+        try {
+            const raw = localStorage.getItem(storage_key)
+            if (raw) {
+                const parsed = JSON.parse(raw)
+                if (typeof parsed.tucked === 'boolean') is_tucked = parsed.tucked
+                if (typeof parsed.top === 'number') saved_top = parsed.top
+            }
+        } catch {
+            // ignore storage errors
+        }
+
+        const arrow_svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+        arrow_svg.setAttribute('class', 'pm-launch-arrow')
+        arrow_svg.setAttribute('fill', 'none')
+        arrow_svg.setAttribute('stroke', 'currentColor')
+        arrow_svg.setAttribute('viewBox', '0 0 24 24')
+        const arrow_path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+        arrow_path.setAttribute('stroke-linecap', 'round')
+        arrow_path.setAttribute('stroke-linejoin', 'round')
+        arrow_path.setAttribute('stroke-width', '2.5')
+        arrow_path.setAttribute('d', 'M15 19l-7-7 7-7')
+        arrow_svg.appendChild(arrow_path)
+
+        const launch_btn = c('button', {
+            id: 'pm-launch-btn',
+            classes: `pm-launch-btn ${is_tucked ? 'pm-tucked' : ''}`.trim(),
+            attrs: {
+                type: 'button',
+                title: is_tucked ? 'Show Patient Mapper' : 'Toggle Patient Mapper (drag vertically, or right to tuck)',
+            },
+        }, [
+            c('span', { classes: 'pm-launch-label', text: 'PM' }),
+            arrow_svg,
+        ]) as HTMLButtonElement
+
+        const clamp_top = (top: number): number => {
+            const height = launch_btn.offsetHeight || 44
+            const max_top = Math.max(12, window.innerHeight - height - 12)
+            return Math.min(Math.max(12, top), max_top)
+        }
+
+        const apply_top = (top: number) => {
+            launch_btn.style.bottom = 'auto'
+            launch_btn.style.top = `${clamp_top(top)}px`
+        }
+
+        if (saved_top !== null) {
+            requestAnimationFrame(() => apply_top(saved_top as number))
+        }
+
+        const save_state = () => {
+            try {
+                const rect = launch_btn.getBoundingClientRect()
+                localStorage.setItem(storage_key, JSON.stringify({
+                    top: Math.round(rect.top),
+                    tucked: is_tucked,
+                }))
+            } catch {
+                // ignore storage errors
+            }
+        }
+
+        const set_tucked = (tucked: boolean) => {
+            is_tucked = tucked
+            launch_btn.style.right = ''
+            launch_btn.classList.toggle('pm-tucked', is_tucked)
+            launch_btn.title = is_tucked
+                ? 'Show Patient Mapper'
+                : 'Toggle Patient Mapper (drag vertically, or right to tuck)'
+            save_state()
+        }
+
+        let drag_start_x = 0
+        let drag_start_y = 0
+        let drag_start_top = 0
+        let did_drag = false
+        let is_pointer_down = false
+
+        const on_pointer_move = (e: PointerEvent) => {
+            if (!is_pointer_down) return
+            const dx = e.clientX - drag_start_x
+            const dy = e.clientY - drag_start_y
+
+            if (!did_drag && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) {
+                did_drag = true
+                launch_btn.classList.add('pm-dragging')
+            }
+
+            if (!did_drag) return
+
+            apply_top(drag_start_top + dy)
+
+            if (!is_tucked) {
+                const next_right = Math.max(0, Math.min(default_right, default_right - dx))
+                launch_btn.style.right = `${next_right}px`
+                if (dx >= tuck_threshold) {
+                    launch_btn.classList.add('pm-tucked')
+                } else {
+                    launch_btn.classList.remove('pm-tucked')
+                }
+            } else if (dx <= -20) {
+                launch_btn.classList.remove('pm-tucked')
+                launch_btn.style.right = `${Math.min(default_right, Math.abs(dx) - 20)}px`
+            }
+        }
+
+        const on_pointer_up = (e: PointerEvent) => {
+            if (!is_pointer_down) return
+            is_pointer_down = false
+            launch_btn.classList.remove('pm-dragging')
+            window.removeEventListener('pointermove', on_pointer_move)
+            window.removeEventListener('pointerup', on_pointer_up)
+
+            if (!did_drag) return
+
+            const dx = e.clientX - drag_start_x
+            if (!is_tucked && dx >= tuck_threshold) {
+                set_tucked(true)
+            } else if (is_tucked && dx <= -20) {
+                set_tucked(false)
+            } else {
+                launch_btn.style.right = ''
+                launch_btn.classList.toggle('pm-tucked', is_tucked)
+                save_state()
+            }
+        }
+
+        launch_btn.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0) return
+            is_pointer_down = true
+            did_drag = false
+            drag_start_x = e.clientX
+            drag_start_y = e.clientY
+            drag_start_top = launch_btn.getBoundingClientRect().top
+            window.addEventListener('pointermove', on_pointer_move)
+            window.addEventListener('pointerup', on_pointer_up)
+        })
+
+        launch_btn.addEventListener('click', () => {
+            if (did_drag) {
+                did_drag = false
+                return
+            }
+            if (is_tucked) {
+                set_tucked(false)
+                return
+            }
+            this.toggle_overlay()
+        })
+
+        window.addEventListener('resize', () => {
+            if (launch_btn.style.top) {
+                apply_top(parseFloat(launch_btn.style.top))
+            }
+        })
+
+        return launch_btn
     }
 
     private build_sidebar(): HTMLElement {

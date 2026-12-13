@@ -38,48 +38,95 @@
         margin-top: 6px;
     }
 
-    /* ── Floating Launch Button ── */
+    /* ── Floating Launch Button (Square PM / Tucked Arrow) ── */
     .pm-launch-btn {
         position: fixed;
+        right: 22px;
         bottom: 24px;
-        right: 24px;
         z-index: 2147483647;
         pointer-events: all;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 9px 16px;
-        background: #0f172a;
-        color: #ffffff;
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        border-radius: 999px;
-        font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
-        font-size: 12px;
-        font-weight: 700;
-        cursor: pointer;
-        box-shadow: 0 6px 20px rgba(15, 23, 42, 0.35), 0 2px 6px rgba(0, 0, 0, 0.18);
-        transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
-        user-select: none;
-        animation: pm-fade-in 0.25s ease-out both;
-
-        &:hover {
-            background: #1e293b;
-            transform: translateY(-2px);
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.45);
-        }
-    }
-
-    .pm-launch-badge {
+        width: 44px;
+        height: 44px;
+        padding: 0;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 20px;
-        height: 20px;
-        border-radius: 6px;
-        background: #2563eb;
+        background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
         color: #ffffff;
-        font-size: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        border-radius: 13px;
+        font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+        font-size: 13px;
         font-weight: 800;
+        letter-spacing: -0.03em;
+        cursor: grab;
+        box-shadow:
+            0 8px 20px rgba(37, 99, 235, 0.38),
+            0 2px 6px rgba(15, 23, 42, 0.16),
+            inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        transition:
+            right 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+            width 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+            border-radius 0.22s ease,
+            transform 0.18s ease,
+            box-shadow 0.18s ease,
+            background 0.18s ease,
+            opacity 0.2s ease;
+        user-select: none;
+        touch-action: none;
+        animation: pm-fade-in 0.25s ease-out both;
+
+        &:hover:not(.pm-dragging):not(.pm-tucked) {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            transform: translateY(-2px);
+            box-shadow:
+                0 12px 24px rgba(37, 99, 235, 0.45),
+                0 4px 10px rgba(15, 23, 42, 0.2),
+                inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        }
+
+        &:active {
+            cursor: grabbing;
+        }
+
+        &.pm-dragging {
+            transition: none;
+            cursor: grabbing;
+            box-shadow: 0 12px 28px rgba(37, 99, 235, 0.48), 0 4px 12px rgba(15, 23, 42, 0.22);
+        }
+
+        .pm-launch-arrow {
+            display: none;
+            width: 14px;
+            height: 14px;
+        }
+
+        &.pm-tucked {
+            right: 0;
+            width: 22px;
+            height: 44px;
+            border-radius: 10px 0 0 10px;
+            border-right: none;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(6px);
+            opacity: 0.72;
+            box-shadow: -2px 4px 14px rgba(15, 23, 42, 0.22);
+            cursor: pointer;
+
+            .pm-launch-label {
+                display: none;
+            }
+
+            .pm-launch-arrow {
+                display: block;
+            }
+
+            &:hover {
+                width: 28px;
+                opacity: 1;
+                background: #1d4ed8;
+            }
+        }
     }
 
     /* ── Fullscreen Overlay ── */
