@@ -3,6 +3,7 @@
         opacity: 0;
         transform: translateY(8px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -606,8 +607,13 @@
     .pm-lookup-actions {
         display: flex;
         align-items: center;
-        justify-content: space-between;
         gap: 10px;
+        width: 100%;
+        margin-top: 12px;
+    }
+
+    .pm-lookup-actions .pm-btn {
+        flex: 1;
     }
 
     .pm-more-options {

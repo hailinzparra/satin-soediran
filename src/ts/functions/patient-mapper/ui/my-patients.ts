@@ -219,6 +219,19 @@ export class MyPatientsUI {
         })
         remove_btn.addEventListener('click', async (e) => {
             e.stopPropagation()
+
+            const result = await this.swal.fire({
+                title: 'Remove patient?',
+                text: `Remove "${ui.name}" from "${this.list.name}"?`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Remove',
+                cancelButtonText: 'Cancel',
+                confirmButtonColor: '#dc2626',
+            })
+
+            if (!result.isConfirmed) return
+
             this.list.remove_patient(patient.id)
             await this.callbacks.on_save_lists()
             this.render()

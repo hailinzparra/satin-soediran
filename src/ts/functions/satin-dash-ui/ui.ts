@@ -126,10 +126,10 @@ const get_patient_initials = (name: string): string => {
  */
 export const get_patient_prefix = (
     age_y: number,
-    gender_id: string,
+    gender_id: string | number,
     marriage_status: string
 ): string => {
-    const is_female = gender_id === '2'
+    const is_female = (gender_id === '2' || gender_id === 2)
     if (age_y === 0) return 'By.'
     if (age_y < 18) return 'An.'
 
@@ -164,6 +164,7 @@ export const build_patient_card = (engine: SatinEngine, visit: SatinDashUIVisit)
         visit.patient.demographic.gender_id,
         visit.patient.demographic.marriage_status,
     )
+
     const formatted_patient_name = `${prefix} ${visit.patient.name}`
 
     // Length Of Stay (LOS) metrics & Fresh status calculation
@@ -180,7 +181,8 @@ export const build_patient_card = (engine: SatinEngine, visit: SatinDashUIVisit)
     const mrs_fuzzy = get_fuzzy_time_yll(visit.admission_date ?? '')
     const mrs_text = `${mrs_fuzzy.text ? `${mrs_fuzzy.text}` : '--'}`
 
-    const is_female = visit.patient.demographic.gender_id === '2'
+    const gender_id = visit.patient.demographic.gender_id
+    const is_female = (gender_id === '2' || gender_id === 2)
     const genderClass = is_female ? 'gender-female' : 'gender-male'
     const initials = get_patient_initials(visit.patient.name)
 

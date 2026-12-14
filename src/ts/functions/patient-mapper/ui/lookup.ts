@@ -61,7 +61,7 @@ export class PatientLookupUI {
 
     set_loading(is_loading: boolean): void {
         this.submit_btn.disabled = is_loading
-        this.submit_btn.textContent = is_loading ? 'Searching...' : 'Search Patients'
+        this.submit_btn.textContent = is_loading ? 'Searching...' : 'Search'
     }
 
     private build_dom(): void {
@@ -136,7 +136,7 @@ export class PatientLookupUI {
 
         this.limit_input = c('input', {
             classes: 'pm-input',
-            attrs: { type: 'number', value: '50', min: '1', max: '500' },
+            attrs: { type: 'number', value: '25', min: '1', max: '500' },
         }) as HTMLInputElement
 
         this.date_enable_chk = c('input', {
@@ -165,7 +165,7 @@ export class PatientLookupUI {
             classes: 'pm-btn-link',
             attrs: { type: 'button' },
         }, [
-            c('span', { text: 'Advanced Filters & Presets' }),
+            c('span', { text: 'Advanced Options' }),
             this.chevron_icon,
         ])
 
@@ -228,32 +228,28 @@ export class PatientLookupUI {
         this.submit_btn = c('button', {
             classes: 'pm-btn pm-btn-primary',
             attrs: { type: 'submit' },
-            text: 'Search Patients',
+            text: 'Search',
         }) as HTMLButtonElement
 
         this.form = c('form', { classes: 'pm-lookup-form', attrs: { autocomplete: 'off' } }, [
-            c('div', { classes: 'pm-grid-3' }, [
-                c('div', { classes: 'pm-field' }, [
-                    c('label', { classes: 'pm-label', text: 'MRN' }),
-                    this.mrn_input,
-                ]),
-                c('div', { classes: 'pm-field' }, [
-                    c('label', { classes: 'pm-label', text: 'Patient Name' }),
-                    this.name_input,
-                ]),
-                c('div', { classes: 'pm-field' }, [
-                    c('label', { classes: 'pm-label', text: 'Ward Type' }),
-                    this.ward_select,
-                ]),
+            c('div', { classes: 'pm-field' }, [
+                c('label', { classes: 'pm-label', text: 'MRN' }),
+                this.mrn_input,
             ]),
-            c('div', { classes: 'pm-lookup-actions' }, [
-                toggle_more_btn,
-                c('div', { classes: 'pm-btn-group' }, [
-                    reset_btn,
-                    this.submit_btn,
-                ]),
+            c('div', { classes: 'pm-field' }, [
+                c('label', { classes: 'pm-label', text: 'Patient Name' }),
+                this.name_input,
             ]),
+            c('div', { classes: 'pm-field' }, [
+                c('label', { classes: 'pm-label', text: 'Ward Type' }),
+                this.ward_select,
+            ]),
+            toggle_more_btn,
             this.more_options_el,
+            c('div', { classes: 'pm-lookup-actions' }, [
+                reset_btn,
+                this.submit_btn,
+            ]),
         ]) as HTMLFormElement
 
         this.container.innerHTML = ''

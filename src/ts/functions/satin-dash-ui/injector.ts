@@ -123,7 +123,7 @@ export class SatinDashUIInjector extends SatinBaseFunctionInjector<SatinDashUIFu
             let table_has_been_updated = false
             const new_visit_ids: string[] = []
             tables.forEach((table) => {
-                const target_td = table.querySelectorAll<HTMLTableCellElement>('td')[1]
+                const target_td = table.querySelectorAll<HTMLTableCellElement>('td')[0]
 
                 if (!target_td) return
 

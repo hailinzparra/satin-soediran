@@ -60,7 +60,7 @@ export interface SatinDashUIVisit {
         name: string
         demographic: {
             living_status: string
-            gender_id: string
+            gender_id: string | number
             birthdate: string
             birthplace: string
             address: string
