@@ -303,11 +303,33 @@ export class MyPatientsUI {
         const orig = btn.textContent || 'Upload Cloud'
         btn.disabled = true
         btn.textContent = 'Uploading...'
+        this.swal.fire({
+            title: 'Uploading to cloud...',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            showCloseButton: false,
+            showConfirmButton: false,
+            didOpen: () => this.swal.showLoading(),
+        })
         try {
             await PatientList.save_to_cloud(this.list)
-            this.swal.fire('Uploaded', `"${this.list.name}" has been uploaded to Firebase cloud.`, 'success')
+            this.swal.fire({
+                icon: 'success',
+                title: `Uploaded "${this.list.name}"`,
+                showCloseButton: false,
+                showConfirmButton: false,
+                timer: 1200,
+                timerProgressBar: true,
+            })
         } catch (err: any) {
-            this.swal.fire('Upload Failed', err?.message || 'Failed to upload to cloud.', 'error')
+            this.swal.fire({
+                icon: 'error',
+                title: 'Upload Failed',
+                text: err?.message || 'Failed to upload to cloud.',
+                showConfirmButton: false,
+                timer: 2500,
+                timerProgressBar: true,
+            })
         } finally {
             btn.disabled = false
             btn.textContent = orig

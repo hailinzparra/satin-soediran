@@ -113,6 +113,8 @@ export class NotesPanelUI {
 
     async open(patient: Patient): Promise<void> {
         this.current_patient = patient
+        this.notes = []
+        this.list_el.innerHTML = ''
         const user = this.opts.current_user()
         const pref_role = this.opts.default_role()
         this.role_filter = (pref_role === 'mine' && !user?.staff_id) ? 'all' : pref_role
@@ -135,23 +137,33 @@ export class NotesPanelUI {
         }
         this.backdrop.classList.add('pm-hidden')
         this.current_patient = null
+        this.notes = []
+        this.list_el.innerHTML = ''
     }
 
     async load_notes(): Promise<void> {
-        if (!this.current_patient?.rec_id || !this.current_patient?.mrn) return
+        if (!this.current_patient?.rec_id || !this.current_patient?.mrn) {
+            this.notes = []
+            this.list_el.innerHTML = '<div class="pm-error">Missing visit ID (rec_id) or MRN for this patient.</div>'
+            return
+        }
         if (this.abort_controller) this.abort_controller.abort()
         this.abort_controller = new AbortController()
+        const target_rec_id = this.current_patient.rec_id
 
         this.list_el.innerHTML = '<div class="pm-empty">Loading CPPT notes...</div>'
         try {
-            this.notes = await this.opts.api.fetch_notes(
+            const fetched = await this.opts.api.fetch_notes(
                 this.current_patient.mrn,
-                this.current_patient.rec_id,
+                target_rec_id,
                 this.abort_controller.signal
             )
+            if (this.current_patient?.rec_id !== target_rec_id) return
+            this.notes = fetched
             this.render_notes()
         } catch (err: any) {
             if (err?.name === 'AbortError') return
+            this.notes = []
             this.list_el.innerHTML = `<div class="pm-error">Failed to load notes: ${pm_utils.escape_html(err?.message || 'Unknown error')}</div>`
         }
     }
@@ -284,11 +296,35 @@ export class NotesPanelUI {
         })
         if (!res.isConfirmed) return
 
+        this.opts.swal.fire({
+            title: 'Deleting note...',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            showCloseButton: false,
+            showConfirmButton: false,
+            didOpen: () => this.opts.swal.showLoading(),
+        })
+
         try {
             await this.opts.api.archive_note(note.id)
             await this.load_notes()
+            this.opts.swal.fire({
+                icon: 'success',
+                title: 'Note deleted!',
+                showCloseButton: false,
+                showConfirmButton: false,
+                timer: 1200,
+                timerProgressBar: true,
+            })
         } catch (err: any) {
-            this.opts.swal.fire('Error', err?.message || 'Failed to delete note', 'error')
+            this.opts.swal.fire({
+                icon: 'error',
+                title: 'Delete Failed',
+                text: err?.message || 'Failed to delete note',
+                showConfirmButton: false,
+                timer: 2500,
+                timerProgressBar: true,
+            })
         }
     }
 
@@ -309,15 +345,15 @@ export class NotesPanelUI {
             html: `
                 <div class="pm-swal-form">
                     <label>Subjective (S)</label>
-                    <textarea id="pm-swal-s" rows="2">${pm_utils.escape_html(decode(c?.subjective))}</textarea>
+                    <textarea id="pm-swal-s" rows="4">${pm_utils.escape_html(decode(c?.subjective))}</textarea>
                     <label>Objective (O)</label>
-                    <textarea id="pm-swal-o" rows="2">${pm_utils.escape_html(decode(c?.objective))}</textarea>
+                    <textarea id="pm-swal-o" rows="4">${pm_utils.escape_html(decode(c?.objective))}</textarea>
                     <label>Assessment (A)</label>
-                    <textarea id="pm-swal-a" rows="2">${pm_utils.escape_html(decode(c?.assessment))}</textarea>
+                    <textarea id="pm-swal-a" rows="4">${pm_utils.escape_html(decode(c?.assessment))}</textarea>
                     <label>Planning (P)</label>
-                    <textarea id="pm-swal-p" rows="2">${pm_utils.escape_html(decode(c?.planning))}</textarea>
+                    <textarea id="pm-swal-p" rows="4">${pm_utils.escape_html(decode(c?.planning))}</textarea>
                     <label>Instruction (I)</label>
-                    <textarea id="pm-swal-i" rows="2">${pm_utils.escape_html(decode(c?.instruction))}</textarea>
+                    <textarea id="pm-swal-i" rows="4">${pm_utils.escape_html(decode(c?.instruction))}</textarea>
                 </div>
             `,
             showCancelButton: true,
@@ -337,6 +373,15 @@ export class NotesPanelUI {
         if (!form_values) return
 
         const now_ts = pm_utils.to_local_iso_string(new Date()).replace('T', ' ').slice(0, 19)
+
+        this.opts.swal.fire({
+            title: is_edit ? 'Saving changes...' : 'Submitting note...',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            showCloseButton: false,
+            showConfirmButton: false,
+            didOpen: () => this.opts.swal.showLoading(),
+        })
 
         try {
             if (is_edit && existing) {
@@ -363,8 +408,23 @@ export class NotesPanelUI {
                 await this.opts.api.submit_note(new_note)
             }
             await this.load_notes()
+            this.opts.swal.fire({
+                icon: 'success',
+                title: is_edit ? 'Note updated!' : 'Note submitted!',
+                showCloseButton: false,
+                showConfirmButton: false,
+                timer: 1200,
+                timerProgressBar: true,
+            })
         } catch (err: any) {
-            this.opts.swal.fire('Error', err?.message || 'Failed to save note', 'error')
+            this.opts.swal.fire({
+                icon: 'error',
+                title: 'Save Failed',
+                text: err?.message || 'Failed to save note',
+                showConfirmButton: false,
+                timer: 2500,
+                timerProgressBar: true,
+            })
         }
     }
 }

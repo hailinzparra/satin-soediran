@@ -37,21 +37,25 @@ export class Patient {
     dis_date: string | null
     last_updated: number
 
-    constructor(init: Partial<PatientData> = {}) {
+    constructor(init: Partial<PatientData> & Record<string, any> = {}) {
+        const raw_rec = init.rec_id ?? init.recId ?? null
+        const raw_mrn = init.mrn ?? null
+        const raw_room = init.room_id ?? init.roomId ?? null
+        const raw_doc = init.doc_id ?? init.docId ?? null
         this.id = init.id || pm_utils.id()
         this.hid = init.hid ?? 0
-        this.rec_id = init.rec_id ?? null
-        this.mrn = init.mrn ?? null
+        this.rec_id = raw_rec !== null && raw_rec !== '' ? String(raw_rec).trim() : null
+        this.mrn = raw_mrn !== null && raw_mrn !== '' ? String(raw_mrn).trim() : null
         this.name = init.name ?? null
         this.dob = init.dob ?? null
         this.gender = init.gender ?? null
         this.dx = init.dx ?? null
-        this.room_id = init.room_id ?? null
-        this.bed_name = init.bed_name ?? null
-        this.doc_id = init.doc_id ?? null
-        this.adm_date = init.adm_date ?? null
-        this.dis_date = init.dis_date ?? null
-        this.last_updated = init.last_updated ?? Date.now()
+        this.room_id = raw_room !== null && raw_room !== '' ? String(raw_room).trim() : null
+        this.bed_name = init.bed_name ?? init.bedName ?? null
+        this.doc_id = raw_doc !== null && raw_doc !== '' ? String(raw_doc).trim() : null
+        this.adm_date = init.adm_date ?? init.admDate ?? null
+        this.dis_date = init.dis_date ?? init.disDate ?? null
+        this.last_updated = init.last_updated ?? init.lastUpdated ?? Date.now()
     }
 
     update(new_data: Partial<PatientData>): void {
@@ -75,6 +79,25 @@ export class Patient {
             adm_date: this.adm_date,
             dis_date: this.dis_date,
             last_updated: this.last_updated,
+        }
+    }
+
+    to_wire_json(): Record<string, any> {
+        return {
+            id: this.id,
+            hid: this.hid,
+            recId: this.rec_id,
+            mrn: this.mrn,
+            name: this.name,
+            dob: this.dob,
+            gender: this.gender,
+            dx: this.dx,
+            roomId: this.room_id,
+            bedName: this.bed_name,
+            docId: this.doc_id,
+            admDate: this.adm_date,
+            disDate: this.dis_date,
+            lastUpdated: this.last_updated,
         }
     }
 
@@ -268,13 +291,23 @@ export class PatientList {
         }
     }
 
-    static from_json(data: PatientListData): PatientList {
+    to_wire_json(): Record<string, any> {
+        return {
+            id: this.id,
+            name: this.name,
+            patients: this.patients.map(p => p.to_wire_json()),
+            roomOrder: this.room_order,
+            patientOrderMap: this.patient_order_map,
+        }
+    }
+
+    static from_json(data: (Partial<PatientListData> & Record<string, any>)): PatientList {
         return new PatientList({
             id: data.id,
-            name: data.name,
+            name: data.name || 'Untitled',
             patients: data.patients || [],
-            room_order: data.room_order || [],
-            patient_order_map: data.patient_order_map || {},
+            room_order: data.room_order ?? data.roomOrder ?? [],
+            patient_order_map: data.patient_order_map ?? data.patientOrderMap ?? {},
         })
     }
 
@@ -316,7 +349,8 @@ export class PatientList {
     }
 
     static save_to_device(list: PatientList | PatientListData): void {
-        const list_data = list instanceof PatientList ? list.to_json() : list
+        const instance = list instanceof PatientList ? list : PatientList.from_json(list)
+        const list_data = instance.to_wire_json()
         const export_data = {
             listData: list_data,
             exportDate: pm_utils.to_local_iso_string(new Date()),
@@ -328,11 +362,11 @@ export class PatientList {
         const now = new Date()
         const date_str = now.toLocaleDateString('en-GB').replace(/\//g, '-')
         const time_str = now.toLocaleTimeString('en-GB').replace(/:/g, '-')
-        const safe_name = (list_data.name || 'list').replace(/\s+/g, '_').toLowerCase()
+        const safe_name = (instance.name || 'list').replace(/\s+/g, '_').toLowerCase()
 
         const link = document.createElement('a')
         link.href = url
-        link.download = `${safe_name}_${list_data.patients.length}_patients_${date_str}_${time_str}.txt`
+        link.download = `${safe_name}_${instance.patients.length}_patients_${date_str}_${time_str}.txt`
         document.body.appendChild(link)
         link.click()
         document.body.removeChild(link)
@@ -369,7 +403,8 @@ export class PatientList {
     }
 
     static async save_to_cloud(list: PatientList | PatientListData): Promise<void> {
-        const list_data = list instanceof PatientList ? list.to_json() : list
+        const instance = list instanceof PatientList ? list : PatientList.from_json(list)
+        const list_data = instance.to_wire_json()
         const timestamp = Math.round(Date.now()).toString()
         const export_data = {
             listData: list_data,
@@ -379,8 +414,8 @@ export class PatientList {
         const encrypted = PatientList.encrypt_export(JSON.stringify(export_data))
         const manifest_item = {
             id: pm_utils.id(),
-            name: list_data.name || 'list',
-            count: list_data.patients.length,
+            name: instance.name || 'list',
+            count: instance.patients.length,
         }
         await PmFirebaseVault.upload(`previewlist/${timestamp}`, manifest_item)
         await PmFirebaseVault.upload(`getlist/${manifest_item.id}`, encrypted)

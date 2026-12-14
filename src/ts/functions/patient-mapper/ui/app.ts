@@ -80,6 +80,7 @@ export class PatientMapperApp {
             },
         })
 
+        this.ensure_jakarta_font()
         this.load_saved_data()
         this.build_ui()
         this.notes_panel = new NotesPanelUI(this.overlay_el, {
@@ -330,8 +331,42 @@ export class PatientMapperApp {
         return launch_btn
     }
 
+    private ensure_jakarta_font(): void {
+        const font_id = '__satin_pm_jakarta_font__'
+        if (document.getElementById(font_id)) return
+        const link = document.createElement('link')
+        link.id = font_id
+        link.rel = 'stylesheet'
+        link.href = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap'
+        document.head?.appendChild(link)
+    }
+
+    private svg_icon(path_d: string, classes: string = 'pm-nav-icon', stroke_width: number = 2): SVGElement {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+        svg.setAttribute('class', classes)
+        svg.setAttribute('fill', 'none')
+        svg.setAttribute('stroke', 'currentColor')
+        svg.setAttribute('viewBox', '0 0 24 24')
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+        path.setAttribute('stroke-linecap', 'round')
+        path.setAttribute('stroke-linejoin', 'round')
+        path.setAttribute('stroke-width', String(stroke_width))
+        path.setAttribute('d', path_d)
+        svg.appendChild(path)
+        return svg
+    }
+
     private build_sidebar(): HTMLElement {
         const c = create_element
+        let is_collapsed = this.get_pm_settings().is_sidebar_collapsed === true
+
+        const toggle_btn = c('button', {
+            id: 'pm-sidebar-toggle-btn',
+            classes: 'pm-sidebar-toggle-btn',
+            attrs: { type: 'button', title: 'Collapse / Expand Sidebar' },
+        }, [
+            this.svg_icon('M15 19l-7-7 7-7', 'pm-sidebar-toggle-icon', 2),
+        ])
 
         this.user_avatar_el = c('div', { classes: 'pm-avatar', text: '-' }) as HTMLDivElement
         this.user_name_el = c('span', { classes: 'pm-user-name', text: 'Not Synced' }) as HTMLSpanElement
@@ -364,18 +399,23 @@ export class PatientMapperApp {
 
         const nav_all = c('button', {
             classes: 'pm-nav-item pm-active',
-            attrs: { type: 'button' },
-            text: 'All Patients',
-        }) as HTMLButtonElement
+            attrs: { type: 'button', title: 'All Patients' },
+        }, [
+            this.svg_icon('M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10'),
+            c('span', { classes: 'pm-nav-text', text: 'All Patients' }),
+        ]) as HTMLButtonElement
         nav_all.addEventListener('click', () => this.switch_view('all_patients'))
         this.nav_buttons.set('all_patients', nav_all)
 
-        this.my_patients_badge = c('span', { classes: 'pm-badge pm-badge-blue', text: '0' }) as HTMLSpanElement
+        this.my_patients_badge = c('span', { classes: 'pm-badge pm-badge-blue pm-badge-expanded', text: '0' }) as HTMLSpanElement
         const nav_my = c('button', {
             classes: 'pm-nav-item pm-nav-between',
-            attrs: { type: 'button' },
+            attrs: { type: 'button', title: 'My Patients' },
         }, [
-            c('span', { text: 'My Patients' }),
+            c('span', { classes: 'pm-nav-left' }, [
+                this.svg_icon('M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z'),
+                c('span', { classes: 'pm-nav-text', text: 'My Patients' }),
+            ]),
             this.my_patients_badge,
         ]) as HTMLButtonElement
         nav_my.addEventListener('click', () => this.switch_view('my_patients'))
@@ -406,21 +446,28 @@ export class PatientMapperApp {
 
         const nav_settings = c('button', {
             classes: 'pm-nav-item',
-            attrs: { type: 'button' },
-            text: 'Settings',
-        }) as HTMLButtonElement
+            attrs: { type: 'button', title: 'Settings' },
+        }, [
+            this.svg_icon('M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z'),
+            c('span', { classes: 'pm-nav-text', text: 'Settings' }),
+        ]) as HTMLButtonElement
         nav_settings.addEventListener('click', () => this.switch_view('settings'))
         this.nav_buttons.set('settings', nav_settings)
 
         this.nav_beacon_btn = c('button', {
             classes: `pm-nav-item ${this.get_pm_settings().dev_mode ? '' : 'pm-hidden'}`,
-            attrs: { type: 'button' },
-            text: 'Debug Console',
-        }) as HTMLButtonElement
+            attrs: { type: 'button', title: 'Debug Console' },
+        }, [
+            this.svg_icon('M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'),
+            c('span', { classes: 'pm-nav-text', text: 'Debug Console' }),
+        ]) as HTMLButtonElement
         this.nav_beacon_btn.addEventListener('click', () => this.switch_view('beacon'))
         this.nav_buttons.set('beacon', this.nav_beacon_btn)
 
-        return c('aside', { classes: 'pm-sidebar' }, [
+        const sidebar = c('aside', {
+            classes: `pm-sidebar ${is_collapsed ? 'pm-collapsed' : ''}`.trim(),
+        }, [
+            toggle_btn,
             c('div', { classes: 'pm-brand' }, [
                 c('div', { classes: 'pm-brand-logo', text: 'PM' }),
                 c('div', { classes: 'pm-brand-text', text: 'Patient Mapper' }),
@@ -436,8 +483,8 @@ export class PatientMapperApp {
                         ]),
                     ]),
                 ]),
-                sync_btn,
-                c('div', { classes: 'pm-domain-box' }, [
+                c('div', { classes: 'pm-user-box-extra' }, [sync_btn]),
+                c('div', { classes: 'pm-domain-box pm-user-box-extra' }, [
                     c('label', { classes: 'pm-label', text: 'Target Domain' }),
                     this.domain_select,
                 ]),
@@ -455,6 +502,16 @@ export class PatientMapperApp {
                 this.nav_beacon_btn,
             ]),
         ])
+
+        toggle_btn.addEventListener('click', async () => {
+            is_collapsed = !is_collapsed
+            sidebar.classList.toggle('pm-collapsed', is_collapsed)
+            await this.engine.drivers[SatinDriver.PatientMapperSettings].update({
+                is_sidebar_collapsed: is_collapsed,
+            })
+        })
+
+        return sidebar
     }
 
     private build_all_patients_view(): HTMLDivElement {
@@ -825,9 +882,32 @@ export class PatientMapperApp {
         this.switch_view('my_patients')
     }
 
+    private show_loading_swal(title: string): void {
+        this.swal.fire({
+            title,
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            showCloseButton: false,
+            showConfirmButton: false,
+            didOpen: () => this.swal.showLoading(),
+        })
+    }
+
+    private show_timed_swal(icon: 'success' | 'error' | 'info', title: string, text?: string): void {
+        this.swal.fire({
+            icon,
+            title,
+            ...(text ? { text } : {}),
+            showCloseButton: false,
+            showConfirmButton: false,
+            timer: icon === 'error' ? 2500 : 1200,
+            timerProgressBar: true,
+        })
+    }
+
     private async prompt_add_selected_to_list(): Promise<void> {
         if (this.selected_search_ids.size === 0) {
-            this.swal.fire('No Selection', 'Select at least one patient first.', 'info')
+            this.show_timed_swal('info', 'No Selection', 'Select at least one patient first.')
             return
         }
 
@@ -836,24 +916,47 @@ export class PatientMapperApp {
             if (this.lists.length === 0) return
         }
 
-        const input_options: Record<string, string> = {}
-        this.lists.forEach(l => {
-            input_options[l.id] = `${l.name} (${l.patients.length})`
-        })
+        const default_id = this.active_list_id || this.lists[0].id
+        const list_items_html = this.lists.map(l => {
+            const safe_id = pm_utils.escape_html(l.id)
+            const safe_name = pm_utils.escape_html(l.name)
+            const count = l.patients.length
+            const checked_attr = l.id === default_id ? 'checked' : ''
+            const last_up = pm_utils.escape_html(PatientList.get_last_updated_text(l))
+            return `
+                <label class="pm-cloud-item pm-cloud-active">
+                    <div class="pm-cloud-left">
+                        <input type="radio" name="pm-swal-list-select" value="${safe_id}" ${checked_attr} />
+                        <div>
+                            <div class="pm-cloud-name">${safe_name}</div>
+                            <div class="pm-cloud-meta">${last_up}</div>
+                        </div>
+                    </div>
+                    <span class="pm-badge pm-badge-blue">${count} record${count === 1 ? '' : 's'}</span>
+                </label>
+            `
+        }).join('')
 
         const { value: target_list_id } = await this.swal.fire({
             title: `Add ${this.selected_search_ids.size} Patient(s) to List`,
-            input: 'select',
-            inputOptions: input_options,
-            inputValue: this.active_list_id || this.lists[0].id,
+            html: `<div class="pm-cloud-list">${list_items_html}</div>`,
             showCancelButton: true,
             confirmButtonText: 'Add',
+            preConfirm: () => {
+                const checked = this.modal_root.querySelector('input[name="pm-swal-list-select"]:checked') as HTMLInputElement | null
+                if (!checked) {
+                    this.swal.showValidationMessage('Please select a target list.')
+                    return false
+                }
+                return checked.value
+            },
         })
 
         if (!target_list_id) return
         const target_list = this.lists.find(l => l.id === target_list_id)
         if (!target_list) return
 
+        this.show_loading_swal('Adding patients...')
         let added = 0
         this.search_results.forEach(p => {
             if (this.selected_search_ids.has(p.id) && !target_list.find_duplicate(p)) {
@@ -863,31 +966,33 @@ export class PatientMapperApp {
         })
 
         await this.save_lists()
-        this.swal.fire('Added', `Added ${added} new patient(s) to "${target_list.name}".`, 'success')
+        this.show_timed_swal('success', `Added ${added} patient(s) to "${target_list.name}"`)
     }
 
     private async handle_import_file(): Promise<void> {
         try {
             const imported = await PatientList.load_from_device()
+            this.show_loading_swal('Importing list...')
             this.lists.push(imported)
             this.active_list_id = imported.id
             await this.save_lists()
             this.switch_view('my_patients')
-            this.swal.fire('Imported', `Loaded "${imported.name}" (${imported.patients.length} patients).`, 'success')
+            this.show_timed_swal('success', `Loaded "${imported.name}" (${imported.patients.length} patients)`)
         } catch (err: any) {
             if (err?.message !== 'File selection cancelled') {
-                this.swal.fire('Import Failed', err?.message || 'Invalid file.', 'error')
+                this.show_timed_swal('error', 'Import Failed', err?.message || 'Invalid file.')
             }
         }
     }
 
     private async handle_import_cloud(): Promise<void> {
+        this.show_loading_swal('Fetching cloud backups...')
         try {
             const preview_map = await PmFirebaseVault.download('previewlist') || {}
             const keys = Object.keys(preview_map).sort((a, b) => Number(b) - Number(a))
 
             if (keys.length === 0) {
-                this.swal.fire('No Backups Found', 'There are no active cloud backups available for retrieval.', 'info')
+                this.show_timed_swal('info', 'No Backups Found', 'There are no active cloud backups available for retrieval.')
                 return
             }
 
@@ -977,14 +1082,15 @@ export class PatientMapperApp {
             })
             if (!selected_id) return
 
+            this.show_loading_swal('Downloading from cloud...')
             const imported = await PatientList.load_from_cloud(selected_id)
             this.lists.push(imported)
             this.active_list_id = imported.id
             await this.save_lists()
             this.switch_view('my_patients')
-            this.swal.fire('Imported', `Loaded "${imported.name}" from cloud.`, 'success')
+            this.show_timed_swal('success', `Loaded "${imported.name}" from cloud`)
         } catch (err: any) {
-            this.swal.fire('Cloud Import Failed', err?.message || 'Failed to download.', 'error')
+            this.show_timed_swal('error', 'Cloud Import Failed', err?.message || 'Failed to download.')
         }
     }
 }

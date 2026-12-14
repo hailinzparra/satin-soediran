@@ -154,13 +154,19 @@ export class SoediranLookupHelper {
         SOEDIRAN_PM_DATABASE.doctor_database.map(d => [d.id, d.name])
     )
 
-    static get_room_name(room_id: string | null): string {
-        if (!room_id) return 'No Room Assigned'
-        return this.room_map.get(room_id) || `(Room N/A) ${room_id}`
+    static get_room_name(room_id: string | number | null | undefined): string {
+        if (room_id === null || room_id === undefined || String(room_id).trim() === '') {
+            return 'No Room Assigned'
+        }
+        const key = String(room_id).trim()
+        return this.room_map.get(key) || `(Room N/A) ${key}`
     }
 
-    static get_doctor_name(doc_id: string | null): string {
-        if (!doc_id) return 'No Doctor Assigned'
-        return this.doc_map.get(doc_id) || `(Doctor N/A) ${doc_id}`
+    static get_doctor_name(doc_id: string | number | null | undefined): string {
+        if (doc_id === null || doc_id === undefined || String(doc_id).trim() === '') {
+            return 'No Doctor Assigned'
+        }
+        const key = String(doc_id).trim()
+        return this.doc_map.get(key) || `(Doctor N/A) ${key}`
     }
 }
