@@ -97,17 +97,18 @@ export interface RawDataPerujukLab {
 }
 
 export interface RawDataHasilLab {
-    ID?: string //"260630000541",
-    TINDAKAN_MEDIS?: string //"26063001753",
-    PARAMETER_TINDAKAN?: string //"8054010",
-    TANGGAL?: string //"2026-06-30 19:05:56",
-    HASIL?: string //"84.1",
+    ID?: string //"261214001449",
+    TINDAKAN_MEDIS?: string | number //"26121402683",
+    PARAMETER_TINDAKAN?: string | number //8054010,
+    TANGGAL?: string //"2026-12-14 20:33:24",
+    HASIL?: string //"93.9",
     NILAI_NORMAL?: string //"80 - 100",
     SATUAN?: string //"fL",
     KETERANGAN?: string //"-",
-    OLEH?: string //"1",
-    OTOMATIS?: string //"1",
-    STATUS?: string //"1",
+    OLEH?: string | number //5,
+    OTOMATIS?: string | number //1,
+    STATUS?: string | number //1,
+    FINAL_HASIL?: string | number //1,
     REFERENSI?: {
         PARAMETER_TINDAKAN?: RawDataParameterTindakan
         TINDAKAN_MEDIS?: RawDataTindakanMedis

@@ -12,6 +12,17 @@ import { ResultsMenuLabTable } from './lab/table'
 import { ResultsMenuLabToolbar } from './lab/toolbar'
 import { ResultsMenuRenderer } from './main'
 
+export interface FallbackParamMeta {
+    name: string
+    panel_id?: string
+    panel_desc?: string
+}
+
+export const FALLBACK_PARAM_META: Record<string, FallbackParamMeta> = {
+    '8054010': { name: 'MCV', panel_id: '8054', panel_desc: 'DR 3 (DR dengan 5 diff)' },
+    // Add newly discovered PARAMETER_TINDAKAN IDs here
+}
+
 export class ResultsMenuLabRenderer {
     toolbar: ResultsMenuLabToolbar
     table: ResultsMenuLabTable
@@ -91,6 +102,7 @@ export class ResultsMenuLabRenderer {
     }
 
     async start() {
+        await this.hydrate_patient_from_session()
         await this.toolbar.handle_load_next()
 
         // TODO: create the ui to refresh data from select panels/procedures
@@ -122,6 +134,32 @@ export class ResultsMenuLabRenderer {
         //         console.log(result!.data![0].TINDAKAN_DESKRIPSI)
         //     }
         // }
+    }
+
+    private async hydrate_patient_from_session(): Promise<void> {
+        try {
+            const engine = this.main_renderer.parent.engine
+            const emr_manager = EMRManagerFunction.get_instance(engine)
+            if (!emr_manager) return
+
+            const { session } = await emr_manager.get_emr_session()
+            if (!session) return
+
+            if (!this.patient_data.mrn && session.mrn) {
+                this.patient_data.mrn = session.mrn
+            }
+            // if (!this.patient_data.name && session.patient?.name) {
+            //     this.patient_data.name = session.patient.name
+            // }
+            // if (!this.patient_data.gender && session.patient?.gender) {
+            //     this.patient_data.gender = session.patient.gender
+            // }
+            // if (!this.patient_data.dob && session.patient?.dob) {
+            //     this.patient_data.dob = session.patient.dob
+            // }
+        } catch (err) {
+            Log.error('Failed to hydrate patient data from EMR session:', err)
+        }
     }
 
     async load_next_data(): Promise<{ success: boolean }> {
@@ -192,30 +230,49 @@ export class ResultsMenuLabRenderer {
     }
 
     private extract_hasil_lab_data(raw?: SoediranDataHasilLab): ResultsMenuLabResult {
-        const raw_param_id = raw?.REFERENSI?.PARAMETER_TINDAKAN?.ID ?? ''
+        const raw_param_id = String(
+            raw?.REFERENSI?.PARAMETER_TINDAKAN?.ID ?? raw?.PARAMETER_TINDAKAN ?? ''
+        )
         const centralized_param_id = SOEDIRAN_RAW_LAB_MAP[raw_param_id] ?? raw_param_id
+        const fallback_meta = FALLBACK_PARAM_META[raw_param_id]
+
+        const param_name =
+            raw?.REFERENSI?.PARAMETER_TINDAKAN?.PARAMETER ??
+            fallback_meta?.name ??
+            (raw_param_id ? `Param #${raw_param_id}` : '')
+
+        const panel_id = String(
+            raw?.REFERENSI?.PARAMETER_TINDAKAN?.TINDAKAN ??
+            raw?.REFERENSI?.TINDAKAN_MEDIS?.TINDAKAN ??
+            fallback_meta?.panel_id ??
+            (raw_param_id.length >= 4 ? raw_param_id.slice(0, 4) : '')
+        )
+
+        const result_date = raw?.TANGGAL ?? ''
+        const order_id = String(raw?.TINDAKAN_MEDIS ?? '')
+
         return {
-            id: raw?.ID ?? '',
-            date: raw?.TANGGAL ?? '',
+            id: String(raw?.ID ?? ''),
+            date: result_date,
             parameter: {
                 id: centralized_param_id,
-                name: raw?.REFERENSI?.PARAMETER_TINDAKAN?.PARAMETER ?? '',
+                name: param_name,
                 raw_id: raw_param_id,
-                reference_values: raw?.REFERENSI?.PARAMETER_TINDAKAN?.NILAI_RUJUKAN ?? '',
-                reference_unit: raw?.REFERENSI?.PARAMETER_TINDAKAN?.REFERENSI?.SATUAN?.DESKRIPSI ?? '',
-                panel_id: raw?.REFERENSI?.PARAMETER_TINDAKAN?.TINDAKAN ?? '',
+                reference_values: raw?.REFERENSI?.PARAMETER_TINDAKAN?.NILAI_RUJUKAN ?? raw?.NILAI_NORMAL ?? '',
+                reference_unit: raw?.REFERENSI?.PARAMETER_TINDAKAN?.REFERENSI?.SATUAN?.DESKRIPSI ?? raw?.SATUAN ?? '',
+                panel_id,
             },
             value: raw?.HASIL ?? '',
             unit: raw?.SATUAN ?? '',
             normal_values: raw?.NILAI_NORMAL ?? '',
             order: {
-                order_id: raw?.TINDAKAN_MEDIS ?? '',
-                order_date: raw?.REFERENSI?.TINDAKAN_MEDIS?.TANGGAL ?? '',
-                panel_id: raw?.REFERENSI?.TINDAKAN_MEDIS?.TINDAKAN ?? '',
-                panel_desc: raw?.REFERENSI?.TINDAKAN_MEDIS?.TINDAKAN_DESKRIPSI ?? '',
+                order_id,
+                order_date: raw?.REFERENSI?.TINDAKAN_MEDIS?.TANGGAL ?? result_date,
+                panel_id,
+                panel_desc: raw?.REFERENSI?.TINDAKAN_MEDIS?.TINDAKAN_DESKRIPSI ?? fallback_meta?.panel_desc ?? '',
             },
             referrer: {
-                id: raw?.REFERENSI?.TINDAKAN_MEDIS?.REFERENSI?.KUNJUNGAN?.REFERENSI?.PERUJUK?.REFERENSI?.DOKTER_ASAL?.ID ?? '',
+                id: String(raw?.REFERENSI?.TINDAKAN_MEDIS?.REFERENSI?.KUNJUNGAN?.REFERENSI?.PERUJUK?.REFERENSI?.DOKTER_ASAL?.ID ?? ''),
                 name: raw?.REFERENSI?.TINDAKAN_MEDIS?.REFERENSI?.KUNJUNGAN?.REFERENSI?.PERUJUK?.REFERENSI?.DOKTER_ASAL?.NAMA ?? '',
                 reason: raw?.REFERENSI?.TINDAKAN_MEDIS?.REFERENSI?.KUNJUNGAN?.REFERENSI?.PERUJUK?.ALASAN ?? '',
             },
