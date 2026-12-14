@@ -119,6 +119,9 @@ export class PatientMapperApp {
     private build_ui(): void {
         const c = create_element
 
+        this.root_el.style.visibility = 'hidden'
+        this.root_el.style.opacity = '0'
+
         const launch_btn = this.build_launcher_btn()
 
         this.sidebar_el = this.build_sidebar()
@@ -152,6 +155,7 @@ export class PatientMapperApp {
             id: 'pm-overlay',
             classes: 'pm-overlay pm-hidden',
         }, [shell]) as HTMLDivElement
+        this.overlay_el.style.display = 'none'
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' && this.is_open) {
@@ -162,6 +166,7 @@ export class PatientMapperApp {
         this.root_el.append(launch_btn, this.overlay_el)
         this.switch_view('all_patients')
         this.render_sidebar_lists()
+        this.reveal_when_styled(launch_btn)
     }
 
     private build_launcher_btn(): HTMLButtonElement {
@@ -638,6 +643,9 @@ export class PatientMapperApp {
 
     toggle_overlay(open?: boolean): void {
         this.is_open = open !== undefined ? open : !this.is_open
+        if (this.is_open) {
+            this.overlay_el.style.display = ''
+        }
         this.overlay_el.classList.toggle('pm-hidden', !this.is_open)
         if (this.is_open && !this.current_user) {
             this.sync_user_session()
@@ -1092,5 +1100,24 @@ export class PatientMapperApp {
         } catch (err: any) {
             this.show_timed_swal('error', 'Cloud Import Failed', err?.message || 'Failed to download.')
         }
+    }
+
+    private reveal_when_styled(launch_btn: HTMLElement): void {
+        const max_wait_ms = 2000
+        const start = performance.now()
+
+        const check = () => {
+            const computed = getComputedStyle(launch_btn)
+            const is_css_ready = computed.position === 'fixed'
+
+            if (is_css_ready || performance.now() - start > max_wait_ms) {
+                this.root_el.style.visibility = ''
+                this.root_el.style.opacity = ''
+                return
+            }
+            requestAnimationFrame(check)
+        }
+
+        requestAnimationFrame(check)
     }
 }

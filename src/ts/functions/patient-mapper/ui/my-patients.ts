@@ -238,7 +238,7 @@ export class MyPatientsUI {
                 c('span', { text: `DPJP: ${doc_name}` }),
                 c('span', {
                     classes: `pm-badge ${is_discharged ? 'pm-badge-amber' : ui.los.is_fresh ? 'pm-badge-green' : 'pm-badge-blue'}`,
-                    text: is_discharged ? `Discharged (${ui.los.text})` : `LOS: ${ui.los.text}`,
+                    text: is_discharged ? `Discharged (${ui.los.text})` : `${ui.los.text}`,
                 }),
             ]),
             this.view_mode === 'full'
